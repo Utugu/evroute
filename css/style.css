@@ -140,3 +140,10 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
   .brand .icon-btn { display: block; }
   #panel.min .brand .icon-btn { transform: rotate(180deg); }
 }
+
+.em-big b { font-size: 20px; } .em-big small { color: var(--muted); }
+.em-row { display: grid; grid-template-columns: 62px 1fr 64px; gap: 8px; align-items: center; margin: 6px 0; font-size: 13px; }
+.em-row b { text-align: right; white-space: nowrap; }
+.em-track { height: 10px; background: var(--surface2); border-radius: 5px; overflow: hidden; }
+.em-track i { display: block; height: 100%; background: var(--muted); border-radius: 5px; } .em-track i.ev { background: var(--primary); }
+#emissions p { font-size: 12px; margin: 8px 0 0; } #emissions a { color: var(--primary); }

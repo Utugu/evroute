@@ -74,6 +74,7 @@
       </div>
       <div id="options"></div>
       <div class="card" id="stops"></div>
+      <div class="card" id="emissions"></div>
     </div>
   </section>
 
@@ -144,13 +145,15 @@
         <li><b>İstasyon seçimi:</b> dinamik programlama; amaç = şarj ücreti + zamanın değeri × durak süresi. Fiyatlar 24 Türk operatörünün
           elle derlenmiş TL/kWh fiyatları (EPDK: yalnız kWh ücreti).</li>
         <li><b>Güvence:</b> soket sayısına göre bekleme (Erlang C) ve her durakta bir sonraki istasyona yetecek yedek şarj.</li>
+        <li><b>Çevre etkisi:</b> rotanın tahmini enerjisi × Türkiye şebekesinin karbon katsayısı (0,42 kg CO₂e/kWh); benzinli ve hibrit araçla
+          karşılaştırma. Katsayılar: Şener (2026), Konya Journal of Engineering Sciences 14(4).</li>
       </ol>
       <p><b>Doğrulama:</b> KU Leuven gerçek sürüş verisinde (498 sürüş, 23.050 km) şarj tahmini ortalama hatası 0,67 puan;
         kötümser tahmin yolculuk sonunda %98,4 kapsıyor.</p>
       <p><b>Sınırlamalar:</b> trafik ve istasyon doluluğu canlı değil; istasyon verisi topluluk kaynaklı ve eksik olabilir; araç profilleri
         EV Database tahminlerinden. Bu bir bitirme projesi prototipidir, yola çıkmadan önce aracının göstergesine güven.</p>
       <p class="muted">Veri: © OpenStreetMap katkıcıları (ODbL), Open Charge Map (CC BY 4.0), Open-Meteo (CC BY 4.0), OSRM, Nominatim.
-        Fiyatlar: operatör siteleri / araclo.com (Ekim 2026). Ev tarifesi: EPDK (Nisan 2026).</p>
+        Fiyatlar: operatör siteleri / araclo.com (Ekim 2026). Ev tarifesi: EPDK (Nisan 2026). Emisyon katsayıları: Şener (2026). İl koordinatları: Wikidata (CC0).</p>
       <p class="muted">EVRoute — Elektrikli Araçlar için Akıllı Şarj Planlama Sistemi. Bilişim Sistemleri Mühendisliği bitirme projesi,
         Mehmet Akif Ersoy Üniversitesi, 2026.</p>
     </div>

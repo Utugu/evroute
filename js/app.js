@@ -13,6 +13,7 @@
   // ------------------------------------------------------------------ veri ve ayarlar
   const OPS = Pricing.parseTable(EV.DATA.pricesCsv);
   const TARIFFS = HomeCharging.parse(EV.DATA.tariffsCsv);
+  const EMIS = EV.Emissions.parse(EV.DATA.emissionCsv, EV.DATA.provincesCsv);
   const PROFILES = EV.DATA.profiles.map((p) => EV.profile(p));
   const KEY = "evroute.settings", OCM_KEY = "evroute.ocm";
   const S = Object.assign({ vehicle: "TOGG_T10X", soc0: 90, thr: 20, maxSoc: 80, vot: 300, exclTesla: false, safety: true, home: "",
@@ -249,6 +250,7 @@
 
     $("results").hidden = false;
     renderSummary(plan);
+    renderEmissions();
     renderChart(plan);
     renderOptions();
     renderStops(plan);
@@ -295,6 +297,24 @@
       <p class="status">${esc(R.srcText)}${R.structurePoints > 0 ? ` · ${nf(R.structurePoints / 10, 1)} km tünel/köprü düzeltildi` : ""}${R.elevOk ? "" : " · yükseklik alınamadı (eğimsiz)"}${R.pre > 0 ? ` · ön ısıtma ${nf(R.pre, 1)} kWh/durak` : ""}</p>`;
   }
   const shortName = (n) => String(n).split(",").slice(0, 2).join(",").replace(/\s*@.*$/, "");
+
+  /** Çevre etkisi: rotanın tahmini enerjisi × şebeke katsayısı; benzinli/hibrit aynı mesafe (Şener 2026). */
+  function renderEmissions() {
+    const r = R.route, km = r.lengthKm;
+    if (R.emisRoute !== r) { R.emisRoute = r; R.emisReg = EV.Emissions.regionalFactor(r.lat, r.lon, EMIS); }
+    const e = EV.Emissions.route(R.fc.kwh[R.fc.kwh.length - 1], km, EMIS.f, R.emisReg);
+    const max = Math.max(e.kg, e.petrol, e.hybrid);
+    const bar = (name, kg, cls) => `<div class="em-row"><span>${name}</span><div class="em-track"><i class="${cls}" style="width:${(100 * kg) / max}%"></i></div><b>${nf(kg, 1)} kg</b></div>`;
+    const diff = 100 * (1 - e.kg / e.petrol);
+    $("emissions").innerHTML = `<h3>Çevre etkisi</h3>
+      <div class="em-big"><b>${nf(e.kg, 1)} kg CO₂e</b> <small>${nf(e.gKm)} g/km · benzinliye göre %${nf(Math.abs(diff))} ${diff >= 0 ? "daha az" : "daha fazla"}</small></div>
+      ${bar("Bu araç", e.kg, "ev")}${bar("Hibrit", e.hybrid, "")}${bar("Benzinli", e.petrol, "")}
+      <p class="muted">Elektriğin üretiminden doğan sera gazı: şebekeden ${nf(e.gridKwh, 1)} kWh × ${nf(EMIS.f.sebeke_ulusal, 2)} kg (Türkiye ortalaması).
+        ${e.kgRegional != null ? `Geçtiğin bölgelerin katsayısıyla ${nf(e.kgRegional, 1)} kg.` : "Rota Türkiye dışına çıkıyor: değer Türkiye elektriğine göredir."}
+        Araç ve batarya üretimi de sayılırsa: bu araç ${nf(e.kgLife, 1)}, hibrit ${nf(e.hybridLife, 1)}, benzinli ${nf(e.petrolLife, 1)} kg.</p>
+      <p class="muted">Benzinli ve hibrit için sabit ortalama tüketim kullanılır; yokuş, hız ve soğuk yalnız bu araçta hesaba katılır.
+        Kaynak: <a href="https://doi.org/10.36306/konjes.1768557" target="_blank" rel="noopener">Şener (2026)</a>.</p>`;
+  }
 
   function renderOptions() {
     const box = $("options");

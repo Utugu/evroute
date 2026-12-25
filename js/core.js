@@ -262,6 +262,33 @@
     fillCostTl: (cap, arriveSoc, t) => ((cap * Math.max(HomeCharging.TARGET - arriveSoc, 0)) / 100 / HomeCharging.CHARGE_EFF) * t.tlKwh,
   };
 
+  /** Rota emisyonu (src/emisyon.py, Emissions.kt): Şener (2026) katsayıları, enerji modelin o rota için bulduğu değer. */
+  const Emissions = {
+    MAX_PROVINCE_KM: 150.0,
+    parse(factorCsv, provinceCsv) {
+      return { f: Object.fromEntries(Csv.parse(factorCsv).map((r) => [r.anahtar, Number(r.deger)])),
+        prov: Csv.parse(provinceCsv).map((r) => ({ bolge: r.bolge, lat: Number(r.lat), lon: Number(r.lon) })) };
+    },
+    /** En yakın il merkezinin bölgesi (yaklaşık); Türkiye'den uzaksa "". */
+    regionOf(lat, lon, d) {
+      let best = INF, b = "";
+      for (const p of d.prov) { const km = Geo.haversineKm(lat, lon, p.lat, p.lon); if (km < best) { best = km; b = p.bolge; } }
+      return best <= Emissions.MAX_PROVINCE_KM ? b : "";
+    },
+    /** Geçilen bölgelerin ortalama katsayısı; rotanın bir kısmı Türkiye dışındaysa null. */
+    regionalFactor(lat, lon, d) {
+      let s = 0;
+      for (let i = 0; i < lat.length; i++) { const b = Emissions.regionOf(lat[i], lon[i], d); if (!b) return null; s += d.f["sebeke_" + b]; }
+      return lat.length ? s / lat.length : null;
+    },
+    route(batteryKwh, km, f, regional = null) {
+      const grid = batteryKwh / Pricing.CHARGE_EFF, fuel = (k) => (km / 100) * f[k] * f.benzin, share = (k) => (km * f[k]) / f.omur;
+      const kg = grid * f.sebeke_ulusal, petrol = fuel("benzinli_tuketim"), hybrid = fuel("hibrit_tuketim");
+      return { gridKwh: grid, kg, gKm: km > 0 ? (1000 * kg) / km : 0, kgRegional: regional == null ? null : grid * regional, petrol, hybrid,
+        kgLife: kg + share("uretim_elektrikli"), petrolLife: petrol + share("uretim_benzinli"), hybridLife: hybrid + share("uretim_hibrit") };
+    },
+  };
+
   function nearestIdx(s, lat, lon) {
     let j = 0, best = INF;
     for (let i = 0; i < lat.length; i++) { const d = Geo.haversineKm(s.lat, s.lon, lat[i], lon[i]); if (d < best) { best = d; j = i; } }
@@ -660,6 +687,6 @@
   };
 
   Object.assign(EV, { profile, precondKwh, PRECOND_T, Physics, EnergyIntegrator, FP, DEFAULT_COEF, searchLeft, interp, Forecast,
-    routeProfile, Forecaster, Geo, Csv, Pricing, HomeCharging, StationFilter, Sources, PlanParams, Planner, PlanOptions, Explorer,
+    routeProfile, Forecaster, Geo, Csv, Pricing, HomeCharging, Emissions, StationFilter, Sources, PlanParams, Planner, PlanOptions, Explorer,
     Route, Weather });
 })();
